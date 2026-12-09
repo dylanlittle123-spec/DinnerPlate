@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DinnerPlate helps you decide what to make for dinner and find a recipe.">
+  <title>DinnerPlate | What's for dinner?</title>
+  <style>
+    :root {
+      --ink: #20251f;
+      --muted: #687267;
+      --cream: #fbf8f1;
+      --paper: #fffefa;
+      --green: #315b42;
+      --green-dark: #244632;
+      --orange: #e58b4b;
+      --line: #e9e5da;
+      --shadow: 0 14px 40px rgba(35, 48, 35, .08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .page { width: min(1100px, calc(100% - 36px)); margin: 0 auto; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 22px 0; border-bottom: 1px solid var(--line);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 850; font-size: 1.25rem; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid; place-items: center; width: 39px; height: 39px;
+      background: var(--green); color: white; border-radius: 13px; font-size: 1.2rem;
+    }
+    .header-note { color: var(--muted); font-size: .88rem; }
+    .hero { text-align: center; padding: 66px 0 36px; }
+    .eyebrow {
+      display: inline-block; color: var(--green); background: #e9f0e8;
+      padding: 7px 12px; border-radius: 99px; font-weight: 750;
+      text-transform: uppercase; letter-spacing: .09em; font-size: .7rem;
+    }
+    h1 { font-size: clamp(2.5rem, 6vw, 4.7rem); line-height: .99; letter-spacing: -.065em; margin: 19px 0 15px; }
+    h1 span { color: var(--green); }
+    .hero p { color: var(--muted); font-size: 1.08rem; line-height: 1.6; max-width: 570px; margin: 0 auto; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 28px 0 16px; }
+    h2 { font-size: 1.35rem; letter-spacing: -.035em; margin: 0; }
+    .section-heading p { color: var(--muted); margin: 5px 0 0; font-size: .9rem; }
+    .categories { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .category {
+      border: 1px solid var(--line); border-radius: 17px; background: var(--paper);
+      padding: 17px 15px; text-align: left; color: var(--ink);
+      transition: .18s ease; min-height: 105px;
+    }
+    .category:hover, .category.active { border-color: var(--green); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .category.active { background: #edf3eb; }
+    .category .emoji { font-size: 1.55rem; display: block; margin-bottom: 10px; }
+    .category strong { display: block; font-size: .96rem; }
+    .category small { color: var(--muted); display: block; margin-top: 3px; }
+    .actions { display: flex; align-items: center; gap: 10px; margin: 20px 0 36px; flex-wrap: wrap; }
+    .primary, .secondary {
+      border: 0; border-radius: 12px; padding: 13px 18px; font-weight: 750;
+      transition: .18s ease;
+    }
+    .primary { color: white; background: var(--green); }
+    .primary:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .secondary { color: var(--green); background: #e9f0e8; }
+    .secondary:hover { background: #dce9dc; }
+    .primary:disabled { opacity: .55; cursor: wait; transform: none; }
+    .status { color: var(--muted); font-size: .9rem; min-height: 20px; }
+    .results-wrap { padding: 27px; background: #f2eee4; border-radius: 23px; margin-bottom: 42px; }
+    .results-top { display: flex; justify-content: space-between; align-items: center; gap: 15px; margin-bottom: 17px; }
+    .results-top p { margin: 5px 0 0; color: var(--muted); font-size: .9rem; }
+    .meal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .meal-card {
+      overflow: hidden; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 16px; padding: 0; text-align: left; color: var(--ink);
+      transition: .18s ease;
+    }
+    .meal-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .meal-card img { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: block; background: #e9e5da; }
+    .meal-info { padding: 13px 14px 15px; }
+    .meal-info strong { display: block; line-height: 1.3; }
+    .meal-info span { color: var(--muted); font-size: .82rem; display: block; margin-top: 5px; }
+    .empty { text-align: center; padding: 34px 12px; color: var(--muted); }
+    .recipe {
+      display: none; background: var(--paper); border: 1px solid var(--line);
+      border-radius: 22px; overflow: hidden; margin: 0 0 48px; box-shadow: var(--shadow);
+    }
+    .recipe.open { display: grid; grid-template-columns: minmax(230px, .85fr) 1.15fr; }
+    .recipe-photo { width: 100%; height: 100%; min-height: 350px; object-fit: cover; background: #e9e5da; }
+    .recipe-content { padding: 28px; }
+    .recipe-content h2 { font-size: 1.8rem; margin: 10px 0; }
+    .recipe-meta { color: var(--muted); font-size: .88rem; }
+    .recipe-content h3 { font-size: 1rem; margin: 24px 0 10px; }
+    .ingredients { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 15px; padding: 0; list-style: none; }
+    .ingredients li { font-size: .9rem; color: #424b41; }
+    .ingredients li::before { content: "•"; color: var(--orange); font-weight: 900; margin-right: 8px; }
+    .instructions { white-space: pre-line; color: #424b41; line-height: 1.7; font-size: .92rem; }
+    .close-recipe { float: right; border: 0; background: #f0eee7; border-radius: 50%; width: 34px; height: 34px; font-size: 1.1rem; }
+    footer { padding: 20px 0 35px; color: var(--muted); font-size: .82rem; text-align: center; border-top: 1px solid var(--line); }
+    footer a { color: var(--green); }
+    .loading { display: inline-block; width: 15px; height: 15px; border: 2px solid #ffffff70; border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 7px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 760px) {
+      .categories { grid-template-columns: repeat(2, 1fr); }
+      .meal-grid { grid-template-columns: repeat(2, 1fr); }
+      .recipe.open { grid-template-columns: 1fr; }
+      .recipe-photo { min-height: 220px; max-height: 300px; }
+      .header-note { display: none; }
+    }
+    @media (max-width: 480px) {
+      .hero { padding-top: 48px; }
+      .meal-grid { grid-template-columns: 1fr; }
+      .results-wrap { padding: 17px; }
+      .ingredients { grid-template-columns: 1fr; }
+      .recipe-content { padding: 20px; }
+      .section-heading { align-items: start; flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header>
+      <div class="brand"><span class="brand-mark">🍽</span> DinnerPlate</div>
+      <div class="header-note">A little inspiration for tonight's dinner</div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <span class="eyebrow">Your dinner decision helper</span>
+        <h1>Not sure what's<br><span>for dinner?</span></h1>
+        <p>Pick the kind of food you're craving. DinnerPlate will find meal ideas and show you how to make them.</p>
+      </section>
+
+      <section aria-labelledby="category-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="category-title">What are you in the mood for?</h2>
+            <p>Choose a category to get started.</p>
+          </div>
+        </div>
+        <div class="categories" id="categories">
+          <button class="category" data-category="Chicken"><span class="emoji">🍗</span><strong>Chicken</strong><small>Easy favorites</small></button>
+          <button class="category" data-category="Beef"><span class="emoji">🥩</span><strong>Beef</strong><small>Hearty meals</small></button>
+          <button class="category" data-category="Pasta"><span class="emoji">🍝</span><strong>Pasta</strong><small>Comfort food</small></button>
+          <button class="category" data-category="Seafood"><span class="emoji">🍤</span><strong>Seafood</strong><small>Fresh ideas</small></button>
+          <button class="category" data-category="Vegetarian"><span class="emoji">🥗</span><strong>Vegetarian</strong><small>Meat-free meals</small></button>
+          <button class="category" data-category="Vegan"><span class="emoji">🥑</span><strong>Vegan</strong><small>Plant-based</small></button>
+          <button class="category" data-category="Pork"><span class="emoji">🥓</span><strong>Pork</strong><small>Something different</small></button>
+          <button class="category" data-category="Lamb"><span class="emoji">🍖</span><strong>Lamb</strong><small>Big flavors</small></button>
+        </div>
+        <div class="actions">
+          <button class="primary" id="findBtn" disabled>Find dinner ideas <span aria-hidden="true">→</span></button>
+          <button class="secondary" id="surpriseBtn">Surprise me</button>
+          <span class="status" id="status" role="status" aria-live="polite">Choose a category first.</span>
+        </div>
+      </section>
+
+      <section class="results-wrap" id="resultsSection">
+        <div class="results-top">
+          <div>
+            <h2 id="resultsTitle">Dinner ideas will appear here</h2>
+            <p id="resultsSubtitle">Pick a category above or let DinnerPlate surprise you.</p>
+          </div>
+        </div>
+        <div id="mealGrid" class="meal-grid">
+          <div class="empty" style="grid-column:1/-1">🥘 Your next favorite dinner could be one click away.</div>
+        </div>
+      </section>
+
+      <section class="recipe" id="recipePanel" aria-live="polite">
+        <img class="recipe-photo" id="recipePhoto" alt="Selected meal">
+        <div class="recipe-content">
+          <button class="close-recipe" id="closeRecipe" aria-label="Close recipe">×</button>
+          <span class="eyebrow" id="recipeCategory">RECIPE</span>
+          <h2 id="recipeName">Meal name</h2>
+          <div class="recipe-meta" id="recipeMeta"></div>
+          <h3>Ingredients</h3>
+          <ul class="ingredients" id="ingredientList"></ul>
+          <h3>How to make it</h3>
+          <div class="instructions" id="instructions"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      DinnerPlate uses recipe information from <a href="https://www.themealdb.com/" target="_blank" rel="noopener">TheMealDB</a>.
+      Recipes and photos are provided by its community database.
+    </footer>
+  </div>
+
+  <script>
+    // TheMealDB's free test key is suitable for learning and educational projects.
+    const API_BASE = "https://www.themealdb.com/api/json/v1/1";
+
+    const categoryButtons = document.querySelectorAll(".category");
+    const findBtn = document.getElementById("findBtn");
+    const surpriseBtn = document.getElementById("surpriseBtn");
+    const statusText = document.getElementById("status");
+    const mealGrid = document.getElementById("mealGrid");
+    const resultsTitle = document.getElementById("resultsTitle");
+    const resultsSubtitle = document.getElementById("resultsSubtitle");
+    const recipePanel = document.getElementById("recipePanel");
+    let selectedCategory = "";
+
+    categoryButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        categoryButtons.forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+        selectedCategory = button.dataset.category;
+        findBtn.disabled = false;
+        statusText.textContent = selectedCategory + " selected. Ready to find dinner?";
+        recipePanel.classList.remove("open");
+      });
+    });
+
+    async function getMeals(category) {
+      setLoading(true, "Finding meals...");
+      recipePanel.classList.remove("open");
+      mealGrid.innerHTML = "";
+      try {
+        const response = await fetch(`${API_BASE}/filter.php?c=${encodeURIComponent(category)}`);
+        if (!response.ok) throw new Error("The recipe service could not be reached.");
+        const data = await response.json();
+        if (!data.meals || data.meals.length === 0) {
+          showMessage("No meals found in that category. Try another one.");
+          return;
+        }
+        const meals = [...data.meals].sort(() => Math.random() - 0.5).slice(0, 9);
+        resultsTitle.textContent = `${category} dinner ideas`;
+        resultsSubtitle.textContent = `Here are ${meals.length} ideas. Select one to see the full recipe.`;
+        meals.forEach(meal => {
+          const card = document.createElement("button");
+          card.className = "meal-card";
+          card.innerHTML = `
+            <img src="${meal.strMealThumb}" alt="" loading="lazy">
+            <div class="meal-info">
+              <strong>${escapeHTML(meal.strMeal)}</strong>
+              <span>View ingredients & recipe →</span>
+            </div>`;
+          card.addEventListener("click", () => getRecipe(meal.idMeal));
+          mealGrid.appendChild(card);
+        });
+        statusText.textContent = "Found some dinner ideas!";
+      } catch (error) {
+        showMessage("Sorry, DinnerPlate couldn't load recipes right now. Check your internet connection and try again.");
+        statusText.textContent = "Something went wrong.";
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function getRecipe(mealId) {
+      statusText.textContent = "Loading recipe...";
+      recipePanel.classList.remove("open");
+      try {
+        const response = await fetch(`${API_BASE}/lookup.php?i=${encodeURIComponent(mealId)}`);
+        if (!response.ok) throw new Error("Recipe request failed.");
+        const data = await response.json();
+        const meal = data.meals && data.meals[0];
+        if (!meal) throw new Error("Recipe not found.");
+
+        document.getElementById("recipePhoto").src = meal.strMealThumb;
+        document.getElementById("recipePhoto").alt = meal.strMeal;
+        document.getElementById("recipeCategory").textContent = meal.strCategory || "RECIPE";
+        document.getElementById("recipeName").textContent = meal.strMeal;
+        document.getElementById("recipeMeta").textContent =
+          [meal.strArea, meal.strCategory].filter(Boolean).join(" • ");
+
+        const ingredients = [];
+        for (let i = 1; i <= 20; i++) {
+          const ingredient = meal[`strIngredient${i}`];
+          const measure = meal[`strMeasure${i}`];
+          if (ingredient && ingredient.trim()) {
+            ingredients.push(`<li>${escapeHTML([measure, ingredient].filter(Boolean).join(" ").trim())}</li>`);
+          }
+        }
+        document.getElementById("ingredientList").innerHTML =
+          ingredients.length ? ingredients.join("") : "<li>See recipe instructions.</li>";
+        document.getElementById("instructions").textContent =
+          meal.strInstructions || "No instructions were provided for this recipe.";
+        recipePanel.classList.add("open");
+        recipePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+        statusText.textContent = "Recipe ready!";
+      } catch (error) {
+        statusText.textContent = "Couldn't load that recipe. Please try another meal.";
+      }
+    }
+
+    async function surpriseMe() {
+      setLoading(true, "Picking a surprise...");
+      recipePanel.classList.remove("open");
+      try {
+        const response = await fetch(`${API_BASE}/random.php`);
+        if (!response.ok) throw new Error("Random meal request failed.");
+        const data = await response.json();
+        const meal = data.meals && data.meals[0];
+        if (!meal) throw new Error("No surprise meal returned.");
+        resultsTitle.textContent = "Tonight's surprise";
+        resultsSubtitle.textContent = "DinnerPlate picked this one for you. Want to give it a try?";
+        mealGrid.innerHTML = "";
+        const card = document.createElement("button");
+        card.className = "meal-card";
+        card.innerHTML = `
+          <img src="${meal.strMealThumb}" alt="" loading="lazy">
+          <div class="meal-info">
+            <strong>${escapeHTML(meal.strMeal)}</strong>
+            <span>${escapeHTML(meal.strCategory || "Dinner idea")} · View recipe →</span>
+          </div>`;
+        card.addEventListener("click", () => getRecipe(meal.idMeal));
+        mealGrid.appendChild(card);
+        statusText.textContent = "Surprise! Here's your dinner idea.";
+        categoryButtons.forEach(item => item.classList.remove("active"));
+        selectedCategory = "";
+        findBtn.disabled = true;
+      } catch (error) {
+        showMessage("Sorry, DinnerPlate couldn't find a surprise meal. Try again in a moment.");
+        statusText.textContent = "Something went wrong.";
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function setLoading(isLoading, message) {
+      findBtn.disabled = isLoading || !selectedCategory;
+      surpriseBtn.disabled = isLoading;
+      if (message) statusText.textContent = message;
+      findBtn.innerHTML = isLoading ? '<span class="loading"></span>Loading...' : 'Find dinner ideas <span aria-hidden="true">→</span>';
+    }
+
+    function showMessage(message) {
+      mealGrid.innerHTML = `<div class="empty" style="grid-column:1/-1">${escapeHTML(message)}</div>`;
+      resultsTitle.textContent = "Let's try again";
+      resultsSubtitle.textContent = "";
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+      })[character]);
+    }
+
+    findBtn.addEventListener("click", () => {
+      if (selectedCategory) getMeals(selectedCategory);
+    });
+    surpriseBtn.addEventListener("click", surpriseMe);
+    document.getElementById("closeRecipe").addEventListener("click", () => {
+      recipePanel.classList.remove("open");
+    });
+  </script>
+</body>
+</html>
